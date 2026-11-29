@@ -35,18 +35,21 @@ layout — and none of the four is named anywhere in `src/`.
 <!-- branches:start -->
 ## Branches
 
-*Read from GitHub on 2026-09-29. 4 branches.*
+*Read from GitHub on 2026-11-28. 4 branches.*
 
-- **Default branch on GitHub:** `claude/review-codebase-zips-hck9hd`. It does **not** yet have this README or the audit fixes; those are on `claude/repo-code-analysis-y4n1k7`, which contains every commit of `claude/review-codebase-zips-hck9hd` and more, so it can be fast-forwarded without losing anything.
-- **`claude/repo-code-analysis-y4n1k7`** is where the README audit, the screenshots and the fixes were made.
-- **2 other branches hold commits that `claude/repo-code-analysis-y4n1k7` does not have.** The newest is `claude/modular-web-app-store-32zh3e` (last commit 2026-08-29, 1 commit not in the work branch). Check those before assuming the work branch is the whole story.
+- **Default branch on GitHub:** `claude/review-codebase-zips-hck9hd`, which holds this README. Its latest commit is Sep 29, 2026, 4:28 PM CT.
+- The other branches hold older experiments and the Sept 29 README audit work. The earlier note that the default branch lacked this README is no longer true.
 
-| Branch | Last commit | Not in the work branch | Last commit message |
-| --- | --- | --- | --- |
-| `claude/repo-code-analysis-y4n1k7` (work branch) | 2026-09-29 | - | this README and the audit fixes |
-| `claude/modular-web-app-store-32zh3e` | 2026-08-29 | 1 | feat(apps): Installed apps extend the dashboard's own nav |
-| `main` | 2026-08-29 | 1 | feat(apps): Installed apps extend the dashboard's own nav |
-| `claude/review-codebase-zips-hck9hd` (default) | 2026-08-28 | 0 | Views as data — ported from Huly's view plugin |
+<details><summary>All 4 branches</summary>
+
+| Branch | Last commit | Last commit message |
+| --- | --- | --- |
+| `claude/repo-code-analysis-y4n1k7` | 2026-09-29 | README: default branch now carries the audited README and fixes |
+| `claude/review-codebase-zips-hck9hd` (default) | 2026-09-29 | README: branches, refreshed from GitHub |
+| `main` | 2026-08-29 | feat(apps): Installed apps extend the dashboard's own nav |
+| `claude/modular-web-app-store-32zh3e` | 2026-08-29 | feat(apps): Installed apps extend the dashboard's own nav |
+
+</details>
 
 <!-- branches:end -->
 
