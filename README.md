@@ -1,184 +1,59 @@
-> **Status: an earlier front end, not deployed and not part of Ghost.** One front
-> end where every screen is drawn from data by 13 renderers, no page per business
-> type. `npm run verify` (no-hardwiring check, tests, build) passes. It is a
-> Vite + React app whose only network target is the `gcr-api-clean` API
-> (`src/config.js`, `src/lib/api.js`); the current owner dashboard is
-> `Dashboards-users-`.
-
-| Sign in | Directory |
-| --- | --- |
-| ![Sign in](docs/images/signin.png) | ![Directory with no data connected](docs/images/directory-empty.png) |
-
-*Run locally with a test backend that returns no businesses, so the directory
-shows its empty state.*
-
----
-
 # cybercheck-web
 
-One front end. Every screen is rendered from data.
+**What it is.** An earlier CyberCheck front end: a Vite + React 18 single-page app (`cybercheck-web` 0.1.0) with public business profiles, a directory, and an owner dashboard. Instead of one page per kind of business, every screen is drawn from data by 13 generic renderers. It is a client only; its only network target is the `gcr-api-clean` API.
 
-There is no page in this repo for a restaurant, none for a charter boat, none
-for a salon, and none for a business that signs up next month. There are
-**thirteen renderers**, each of which draws a *shape* of data, and a function
-that works out which shape a set of rows is. A restaurant's `menu_items`, a
-salon's `service_menu`, a hotel's `room_types` and a table nobody has invented
-yet are all "rows with a name and a price", so all four get the same designed
-layout — and none of the four is named anywhere in `src/`.
+**What it does.** It fetches a business record (`/api/gcr/entity/:slug`) or the owner's sections (`/api/business/sections`), works out which parts have content, guesses the "shape" of each set of rows (price list, gallery, hours, reviews, and so on) and renders it with the matching renderer. The owner view adds add/edit/delete controls built from the live database schema. A script (`npm run check`) fails if any business name, slug, industry, host or section list is hard-coded.
 
-`npm run check` fails if that stops being true, and `npm run verify` runs it before the build.
+**Status.** Earlier front end, not deployed and not part of Ghost (the old README says the current owner dashboard is `Dashboards-users-`). It works as a prototype: I ran the repo's own checks without installing dependencies and they pass (hardwiring check on 22 files, 25 shape checks, 13 viewlet checks). I did not run the Vite build.
 
----
+## Where it fits
 
-
-
-<!-- branches:start -->
-## Branches
-
-*Read from GitHub on 2026-09-29. 4 branches.*
-
-- **Default branch on GitHub:** `claude/review-codebase-zips-hck9hd`. It does **not** yet have this README or the audit fixes; those are on `claude/repo-code-analysis-y4n1k7`, which contains every commit of `claude/review-codebase-zips-hck9hd` and more, so it can be fast-forwarded without losing anything.
-- **`claude/repo-code-analysis-y4n1k7`** is where the README audit, the screenshots and the fixes were made.
-- **2 other branches hold commits that `claude/repo-code-analysis-y4n1k7` does not have.** The newest is `claude/modular-web-app-store-32zh3e` (last commit 2026-08-29, 1 commit not in the work branch). Check those before assuming the work branch is the whole story.
-
-| Branch | Last commit | Not in the work branch | Last commit message |
-| --- | --- | --- | --- |
-| `claude/repo-code-analysis-y4n1k7` (work branch) | 2026-09-29 | - | this README and the audit fixes |
-| `claude/modular-web-app-store-32zh3e` | 2026-08-29 | 1 | feat(apps): Installed apps extend the dashboard's own nav |
-| `main` | 2026-08-29 | 1 | feat(apps): Installed apps extend the dashboard's own nav |
-| `claude/review-codebase-zips-hck9hd` (default) | 2026-08-28 | 0 | Views as data — ported from Huly's view plugin |
-
-<!-- branches:end -->
+The CyberCheck side of the product: public profiles for the Gulf Coast Radar visitor guide plus a business-owner dashboard, backed by `gcr-api-clean`. It has no Ghost, approval or SMS code. The sign-in is a phone-code flow, but the code and SMS belong to the API, not this repo.
 
 ## How it works
 
-```
-GET /api/gcr/entity/:slug          public profile
-GET /api/business/sections         owner dashboard
-        │
-        ▼
-   discover(payload)               which parts have content, and in what order
-        │
-        ▼
-   shapeOf(rows)                   what does this look like?
-        │
-        ▼
-   rendererFor(shape)              gallery · hours · pricelist · reviews · …
-        │
-        ▼
-   <Block />                       one heading, one renderer
-```
+1. `src/config.js` is the only place a host is allowed: `API_BASE` (from `VITE_API_BASE`), plus optional `SINGLE_BUSINESS_SLUG` and `SITE_NAME`.
+2. `src/lib/endpoints.js` lists every API path (session, owner data, app store connections, public listings). `src/lib/api.js` is the only `fetch`, holds the session and refreshes once on a 401.
+3. `src/lib/discover.js` turns either payload into an ordered list of blocks. Order comes from the API's `entity_modules` rows (`module_key`, `enabled`, `sort_order`) or from shape weight.
+4. `src/lib/shape.js` `roleOf(column)` and `shapeOf(rows)` detect what the data is. The fallback is a generic table.
+5. `src/blocks/registry.jsx` maps shape to renderer (`rendererFor`, `registerBlock` lets a package replace one). `renderers.jsx` holds the 13 renderers. `Block.jsx` draws one heading plus its renderer. `Hero.jsx` builds the top of a public profile from the record's scalar fields.
+6. Surfaces (`src/surfaces/`): `Directory`, `PublicProfile`, `OwnerDashboard`, `AppStore`, `SignIn`, `SignUp`. The owner dashboard uses `RowEditor.jsx`, which builds forms from `GET /api/business/schema`. `AppStore` talks to `/api/connections`.
+7. `src/lib/viewlet.js` is "views as data", ported from Huly's view plugin (EPL-2.0 per its comment). It is tested but, per the old README, not yet used by any surface.
+8. Two deployment modes from one build: with `VITE_SINGLE_BUSINESS_SLUG` set, the site is one business on its own domain; empty, it is a directory with `/b/:slug` pages.
 
-Both surfaces run that same pipeline and the same `<Block />`. What the owner's
-version adds is editing controls: an Add button in each heading, an Edit button
-per row under each block, and a side list of sections that can still be added.
-It has no `Hero` header. That is deliberate: two implementations of "show a
-menu" drift apart, and then the owner is editing something that does not look
-like what anyone sees.
+## What's inside
 
-### Nothing is hardwired, and it is checked
+| Path | Contents |
+|---|---|
+| `src/` | `App.jsx`, `main.jsx`, `config.js`; `blocks/` (5 files), `lib/` (7 files), `surfaces/` (6), `ui/`, `styles/theme.css` |
+| `scripts/check-no-hardwiring.mjs` | the build gate: forbids URL literals, slug branches, industry branches, table-name branches, literal section lists, and requires a fallback renderer and a runtime override |
+| `scripts/probe.mjs` | runs the real pipeline against a real API and prints each block's shape |
+| `tests/shape.test.mjs`, `tests/viewlet.test.mjs` | 25 and 13 checks, no network |
+| `docs/images/` | two screenshots: sign-in and an empty directory |
+| `index.html`, `vite.config.js`, `vercel.json`, `package.json`, `package-lock.json`, `.env.example` | build and deploy config. `vercel.json` rewrites everything to `index.html` (SPA). In dev, `/api` is proxied to `VITE_API_BASE` |
 
-`scripts/check-no-hardwiring.mjs` walks `src/` and fails on:
-
-| rule | what it forbids |
-| --- | --- |
-| `no-url-literals` | a hostname anywhere but `src/config.js`, which reads it from the environment |
-| `no-slug-branches` | `slug === '…'` — a branch on one particular business |
-| `no-industry-branches` | `entity_type === '…'` — one industry in the code and the rest left out |
-| `no-table-name-branches` | choosing a renderer by table name instead of by shape |
-| `no-section-lists` | a literal list of section or table names — that is a list of the businesses this app supports |
-| `surfaces-use-the-registry` | a page importing a renderer directly and deciding what a section looks like |
-| `fallback-required` | the registry must handle a shape nobody anticipated |
-| `runtime-override-required` | a package must be able to replace a renderer without editing the registry |
-
-It caught a five-item list in `Hero.jsx` the first time it ran. That list is
-gone; the chips under a heading are now derived from whatever short fields the
-record happens to carry.
-
-### The parts
-
-```
-src/config.js               what this app may know before it calls the API: where the API is, plus the optional single-business slug and site name
-src/lib/endpoints.js        every path, in one file
-src/lib/api.js              the only fetch; holds the session, refreshes once on a 401
-src/lib/shape.js            roleOf(column) and shapeOf(rows) — the detection
-src/lib/discover.js         payload -> ordered blocks, for both surfaces
-src/blocks/registry.jsx     shape -> renderer, plus registerBlock() for packages
-src/blocks/renderers.jsx    the thirteen renderers
-src/blocks/Block.jsx        one heading + the renderer for the block's shape
-src/blocks/Hero.jsx         the top of a public profile, built from the record's scalar fields
-src/lib/viewlet.js          views as data (descriptor / viewlet / preference); tested, but not yet used by any surface
-src/blocks/RowEditor.jsx    a form for any table, built from the live schema
-src/surfaces/               Directory, PublicProfile, OwnerDashboard, AppStore, SignIn, SignUp
-scripts/check-no-hardwiring.mjs
-scripts/probe.mjs           run the real pipeline against the real API
-tests/shape.test.mjs        25 checks, no network
-tests/viewlet.test.mjs      13 checks, no network
-```
-
-### Ordering
-
-A block's position comes from the owner when the API returns one
-(`entity_modules` rows carry `module_key`, `enabled` and `sort_order`), and
-from the shape's natural prominence when it does not. A module marked
-`enabled: false` is not rendered. Neither path involves a list in this repo.
-
-### The owner's editor
-
-`RowEditor` builds its fields from `GET /api/business/schema`, which the API
-computes from PostgREST's live OpenAPI document. A column added to the
-database this afternoon is an input this evening, with nothing rebuilt. The
-dashboard's "add a section" list is the live table list minus what the
-business already has — so every table is reachable, and none is enumerated
-here.
-
-### Two deployments, one build
-
-| | `VITE_SINGLE_BUSINESS_SLUG` | `/` | `/b/:slug` |
-| --- | --- | --- | --- |
-| directory | empty | list of businesses | one business |
-| single business | set | that business | that same business (the slug in the URL is ignored) |
-
-The owner routes are identical either way, because no owner path carries a
-slug: the API resolves which business a session owns from `entity_owners`, and
-there is nothing in a request that can change the answer.
-
----
-
-## Running it
+## Run / deploy
 
 ```bash
-cp .env.example .env        # set VITE_API_BASE (optional: VITE_SINGLE_BUSINESS_SLUG, VITE_SITE_NAME)
+cp .env.example .env     # set VITE_API_BASE
 npm install
-npm run dev
-```
-
-```bash
-npm run check       # the hardwiring rules
-npm test            # 25 shape-detection + 13 viewlet checks, no network
-npm run verify      # check + test + build
-```
-
-Against live data:
-
-```bash
+npm run dev              # Vite dev server
+npm run verify           # check + tests + build
 node scripts/probe.mjs https://your-api.example.com some-slug
 ```
 
-That prints every block the page would draw and the shape each one resolved
-to, plus how many fell through to the generic table. A block that falls
-through is a **shape worth adding to `lib/shape.js`** — never a page worth
-writing.
+Env var names: `VITE_API_BASE`, `VITE_SINGLE_BUSINESS_SLUG`, `VITE_SITE_NAME`. Deploys as a static SPA (Vercel config included). It needs a running `gcr-api-clean` backend.
 
-## Adding a layout
+## Last month
 
-Two edits, and every business gets it at once:
+No commits since 2026-11-07. Two feature commits on 2026-08-28 (the new data-driven front end with one renderer set for both surfaces, then views as data from Huly's view plugin) and four README-only commits on 2026-09-29. The default branch is `claude/review-codebase-zips-hck9hd`. `main` and `claude/modular-web-app-store-32zh3e` are one commit ahead (2026-08-29, "Installed apps extend the dashboard's own nav"), which I did not read. Also `claude/repo-code-analysis-y4n1k7` and `docs/product-readme`.
 
-1. a detector in `SHAPES` in `src/lib/shape.js`
-2. a renderer component in `src/blocks/renderers.jsx`, registered in
-   `src/blocks/registry.jsx`
+## Gaps and risks
 
-Optionally add the shape to `SHAPE_WEIGHT` in `src/lib/shape.js`; without an
-entry it sorts last. No surface changes. Nothing is registered per business. A package or a
-white-label build that wants to replace one calls `registerBlock(shape, C)`
-at runtime instead of editing the registry at all.
+- The newest code (the app-store nav commit) is on `main`, not on the default branch, so this README does not cover it.
+- `viewlet.js` is not wired into any surface.
+- Shape detection is a heuristic over column names and sampled values; wrong guesses fall back to a table.
+- Depends on `gcr-api-clean` endpoints that I did not check; a route change there breaks this app.
+- Superseded by `Dashboards-users-` for the owner dashboard (per the old README).
+- The session token is kept in browser localStorage (`src/lib/api.js`).
+- No secrets committed; `.env.example` has names only.
